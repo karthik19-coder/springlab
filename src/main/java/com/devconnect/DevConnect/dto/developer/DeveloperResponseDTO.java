@@ -1,23 +1,47 @@
 package com.devconnect.DevConnect.dto.developer;
 
 import com.devconnect.DevConnect.model.Developer;
+import com.devconnect.DevConnect.model.Skill;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Schema(description = "Detailed developer profile response payload")
 public class DeveloperResponseDTO {
 
+    @Schema(description = "Unique developer identifier", example = "1")
     private Long id;
+
+    @Schema(description = "Full name of the developer", example = "Aarav Sharma")
     private String name;
+
+    @Schema(description = "Developer email address", example = "aarav.sharma@devconnect.io")
     private String email;
+
+    @Schema(description = "Developer biography", example = "Backend engineer specializing in Java, Spring Boot, and distributed systems.")
     private String bio;
+
+    @Schema(description = "Years of experience", example = "4.5")
     private Double yearsOfExperience;
+
+    @Schema(description = "GitHub profile URL", example = "https://github.com/aaravsharma")
     private String githubUrl;
+
+    @Schema(description = "LinkedIn profile URL", example = "https://linkedin.com/in/aaravsharma")
     private String linkedinUrl;
-    private List<String> skills;    // Flattened from Set<Skill> — client gets names only
-    private int activeProjectCount; // Computed field — not a column in the developer table
+
+    @Schema(description = "Sorted list of skill names associated with the developer", example = "[\"Java\", \"PostgreSQL\", \"Spring Boot\"]")
+    private List<String> skills;
+
+    @Schema(description = "Number of projects owned by the developer", example = "2")
+    private int activeProjectCount;
+
+    @Schema(description = "Timestamp when the developer profile was created", example = "2026-12-17T22:00:00")
     private LocalDateTime createdAt;
+
+    @Schema(description = "Timestamp when the developer profile was last updated", example = "2026-12-17T22:10:00")
     private LocalDateTime updatedAt;
 
     public DeveloperResponseDTO() {}
@@ -32,13 +56,10 @@ public class DeveloperResponseDTO {
         response.githubUrl = developer.getGitHubURL();
         response.linkedinUrl = developer.getLinkedInURL();
 
-        // Map the Set<Skill> to a List<String> of skill names
-        // The null check guards against lazy-loading scenarios where skills
-        // might not have been fetched from the database yet.
         if (developer.getSkills() != null) {
             response.skills = developer.getSkills()
                     .stream()
-                    .map(skill -> skill.getName())
+                    .map(Skill::getName)
                     .sorted()
                     .collect(Collectors.toList());
         } else {
@@ -46,7 +67,6 @@ public class DeveloperResponseDTO {
         }
 
         response.activeProjectCount = developer.getActiveProjectCount();
-
         response.createdAt = developer.getCreatedAt();
         response.updatedAt = developer.getUpdatedAt();
 

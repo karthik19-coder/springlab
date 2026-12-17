@@ -1,0 +1,1007 @@
+{
+  "info": {
+    "_postman_id": "d4e1f7a2-7b43-49c9-b51e-8c4a7f2d1001",
+    "name": "DevConnect Lab 01 API Test Suite",
+    "description": "Automated end-to-end Postman test suite for DevConnect Developer and Project modules.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "nonExistentId",
+      "value": "9999999"
+    },
+    {
+      "key": "nonMatchingSkill",
+      "value": "FortranCobolNonExistent999"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Developer API",
+      "description": "End-to-end tests for Developer CRUD, PUT, PATCH, skill search, missing ID, and conflict handling.",
+      "item": [
+        {
+          "name": "1.1 Create Developer",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const suffix = Date.now().toString().slice(-7) + Math.floor(10 + Math.random() * 89);",
+                  "pm.environment.set('developerName', 'Aarav Test ' + suffix);",
+                  "pm.environment.set('developerEmail', 'aarav.' + suffix + '@devconnect.io');",
+                  "pm.environment.set('developerPhone', '+919' + suffix);",
+                  "pm.environment.set('developerBio', 'Backend engineer building Spring Boot microservices.');",
+                  "pm.environment.set('developerGithub', 'https://github.com/aarav-' + suffix);",
+                  "pm.environment.set('developerLinkedin', 'https://linkedin.com/in/aarav-' + suffix);",
+                  "pm.environment.set('developerYears', '4.5');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const data = pm.response.json();",
+                  "pm.test('Response contains valid DeveloperResponseDTO fields', function () {",
+                  "    pm.expect(data).to.be.an('object');",
+                  "    pm.expect(data.id).to.be.a('number');",
+                  "    pm.expect(data.name).to.eql(pm.environment.get('developerName'));",
+                  "    pm.expect(data.email).to.eql(pm.environment.get('developerEmail'));",
+                  "    pm.expect(data.bio).to.eql(pm.environment.get('developerBio'));",
+                  "    pm.expect(data.yearsOfExperience).to.eql(4.5);",
+                  "    pm.expect(data.githubUrl).to.eql(pm.environment.get('developerGithub'));",
+                  "    pm.expect(data.linkedinUrl).to.eql(pm.environment.get('developerLinkedin'));",
+                  "    pm.expect(data.skills).to.be.an('array');",
+                  "    ['Java', 'Spring Boot', 'PostgreSQL'].forEach(s => pm.expect(data.skills).to.include(s));",
+                  "    pm.expect(data.activeProjectCount).to.be.a('number');",
+                  "    pm.expect(data.createdAt).to.be.a('string');",
+                  "    pm.expect(data.updatedAt).to.be.a('string');",
+                  "    pm.expect(data).to.not.have.property('projectsOwned');",
+                  "    pm.expect(data).to.not.have.property('developerId');",
+                  "});",
+                  "",
+                  "pm.environment.set('developerId', String(data.id));",
+                  "pm.environment.set('developerCreatedAt', data.createdAt);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{developerName}}\",\n  \"email\": \"{{developerEmail}}\",\n  \"phoneNumber\": \"{{developerPhone}}\",\n  \"bio\": \"{{developerBio}}\",\n  \"githubUrl\": \"{{developerGithub}}\",\n  \"linkedInUrl\": \"{{developerLinkedin}}\",\n  \"yearsOfExperience\": {{developerYears}},\n  \"skills\": [\"Java\", \"Spring Boot\", \"PostgreSQL\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/developers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "developers"]
+            }
+          }
+        },
+        {
+          "name": "1.2 Create Duplicate Developer (409 Conflict)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Duplicate email/phone returns 409 Conflict', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "const err = pm.response.json();",
+                  "pm.test('Conflict response follows ErrorResponseDTO schema', function () {",
+                  "    pm.expect(err.status).to.eql(409);",
+                  "    pm.expect(err.error).to.eql('Conflict');",
+                  "    pm.expect(err.message).to.be.a('string').and.not.be.empty;",
+                  "    pm.expect(err.path).to.eql('/api/v1/developers');",
+                  "    pm.expect(err.timestamp).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Duplicate User\",\n  \"email\": \"{{developerEmail}}\",\n  \"phoneNumber\": \"{{developerPhone}}\",\n  \"bio\": \"Duplicate check\",\n  \"yearsOfExperience\": 2.0\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/developers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "developers"]
+            }
+          }
+        },
+        {
+          "name": "1.3 Get Developer by Saved ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const data = pm.response.json();",
+                  "pm.test('Retrieved developer matches persisted record', function () {",
+                  "    pm.expect(data.id).to.eql(Number(pm.environment.get('developerId')));",
+                  "    pm.expect(data.name).to.eql(pm.environment.get('developerName'));",
+                  "    pm.expect(data.email).to.eql(pm.environment.get('developerEmail'));",
+                  "    pm.expect(data.skills).to.include('Java');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/developers/{{developerId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "developers", "{{developerId}}"]
+            }
+          }
+        },
+        {
+          "name": "1.4 Get All Developers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const list = pm.response.json();",
+                  "pm.test('Response is a non-empty array containing created developer', function () {",
+                  "    pm.expect(list).to.be.an('array').that.is.not.empty;",
+                  "    const devId = Number(pm.environment.get('developerId'));",
+                  "    const match = list.find(d => d.id === devId);",
+                  "    pm.expect(match).to.be.an('object');",
+                  "    pm.expect(match.name).to.eql(pm.environment.get('developerName'));",
+                  "    pm.expect(match.email).to.eql(pm.environment.get('developerEmail'));",
+                  "    pm.expect(match.skills).to.be.an('array');",
+                  "    pm.expect(match.activeProjectCount).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/developers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "developers"]
+            }
+          }
+        },
+        {
+          "name": "1.5 PUT Developer (Full Update)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const suffix = Date.now().toString().slice(-7) + Math.floor(10 + Math.random() * 89);",
+                  "pm.environment.set('developerName', 'Aarav PutUpdated ' + suffix);",
+                  "pm.environment.set('developerEmail', 'aarav.put.' + suffix + '@devconnect.io');",
+                  "pm.environment.set('developerPhone', '+918' + suffix);",
+                  "pm.environment.set('developerBio', 'Senior Cloud & Java Architect (PUT).');",
+                  "pm.environment.set('developerGithub', 'https://github.com/aarav-put-' + suffix);",
+                  "pm.environment.set('developerLinkedin', 'https://linkedin.com/in/aarav-put-' + suffix);",
+                  "pm.environment.set('developerYears', '6.5');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const data = pm.response.json();",
+                  "pm.test('PUT replaces all permitted fields and preserves ID and createdAt', function () {",
+                  "    pm.expect(data.id).to.eql(Number(pm.environment.get('developerId')));",
+                  "    pm.expect(data.createdAt).to.eql(pm.environment.get('developerCreatedAt'));",
+                  "    pm.expect(data.name).to.eql(pm.environment.get('developerName'));",
+                  "    pm.expect(data.email).to.eql(pm.environment.get('developerEmail'));",
+                  "    pm.expect(data.bio).to.eql(pm.environment.get('developerBio'));",
+                  "    pm.expect(data.githubUrl).to.eql(pm.environment.get('developerGithub'));",
+                  "    pm.expect(data.linkedinUrl).to.eql(pm.environment.get('developerLinkedin'));",
+                  "    pm.expect(data.yearsOfExperience).to.eql(6.5);",
+                  "    ['Java', 'Docker', 'Kubernetes'].forEach(s => pm.expect(data.skills).to.include(s));",
+                  "    pm.expect(data.skills).to.not.include('Spring Boot');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{developerName}}\",\n  \"email\": \"{{developerEmail}}\",\n  \"phoneNumber\": \"{{developerPhone}}\",\n  \"bio\": \"{{developerBio}}\",\n  \"githubUrl\": \"{{developerGithub}}\",\n  \"linkedInUrl\": \"{{developerLinkedin}}\",\n  \"yearsOfExperience\": {{developerYears}},\n  \"skills\": [\"Java\", \"Docker\", \"Kubernetes\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/developers/{{developerId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "developers", "{{developerId}}"]
+            }
+          }
+        },
+        {
+          "name": "1.6 Verify Developer PUT Persisted",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "pm.test('PUT updates persisted in database', function () {",
+                  "    pm.expect(data.name).to.eql(pm.environment.get('developerName'));",
+                  "    pm.expect(data.email).to.eql(pm.environment.get('developerEmail'));",
+                  "    pm.expect(data.yearsOfExperience).to.eql(6.5);",
+                  "    ['Docker', 'Kubernetes'].forEach(s => pm.expect(data.skills).to.include(s));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/developers/{{developerId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "developers", "{{developerId}}"]
+            }
+          }
+        },
+        {
+          "name": "1.7 PATCH Developer (Partial Update)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('developerBio', 'Principal Backend Engineer (PATCH updated)');",
+                  "pm.environment.set('developerYears', '8.0');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const data = pm.response.json();",
+                  "pm.test('PATCH updates supplied fields and keeps omitted fields unchanged', function () {",
+                  "    pm.expect(data.id).to.eql(Number(pm.environment.get('developerId')));",
+                  "    pm.expect(data.createdAt).to.eql(pm.environment.get('developerCreatedAt'));",
+                  "    pm.expect(data.bio).to.eql(pm.environment.get('developerBio'));",
+                  "    pm.expect(data.yearsOfExperience).to.eql(8.0);",
+                  "    pm.expect(data.name).to.eql(pm.environment.get('developerName'));",
+                  "    pm.expect(data.email).to.eql(pm.environment.get('developerEmail'));",
+                  "    pm.expect(data.githubUrl).to.eql(pm.environment.get('developerGithub'));",
+                  "    pm.expect(data.linkedinUrl).to.eql(pm.environment.get('developerLinkedin'));",
+                  "    ['Java', 'Docker', 'Kubernetes'].forEach(s => pm.expect(data.skills).to.include(s));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bio\": \"{{developerBio}}\",\n  \"yearsOfExperience\": {{developerYears}}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/developers/{{developerId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "developers", "{{developerId}}"]
+            }
+          }
+        },
+        {
+          "name": "1.8 PATCH Developer Explicit Null Required Field (400 Bad Request)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Explicit null on required field returns 400 Bad Request', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "const err = pm.response.json();",
+                  "pm.test('ErrorResponseDTO returned for invalid PATCH null', function () {",
+                  "    pm.expect(err.status).to.eql(400);",
+                  "    pm.expect(err.message).to.be.a('string').and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": null\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/developers/{{developerId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "developers", "{{developerId}}"]
+            }
+          }
+        },
+        {
+          "name": "1.9 Search Developers by Matching Skill",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const list = pm.response.json();",
+                  "pm.test('Matching skill search returns updated developer', function () {",
+                  "    pm.expect(list).to.be.an('array').that.is.not.empty;",
+                  "    const devId = Number(pm.environment.get('developerId'));",
+                  "    const match = list.find(d => d.id === devId);",
+                  "    pm.expect(match).to.be.an('object');",
+                  "    pm.expect(match.skills).to.include('Docker');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/developers/search?skill=docker",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "developers", "search"],
+              "query": [
+                {
+                  "key": "skill",
+                  "value": "docker"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "1.10 Search Developers by Non-Matching Skill (404 Not Found)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Non-matching skill search returns 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/developers/search?skill={{nonMatchingSkill}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "developers", "search"],
+              "query": [
+                {
+                  "key": "skill",
+                  "value": "{{nonMatchingSkill}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "1.11 Get Nonexistent Developer ID (404 Not Found)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unknown developer ID returns 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "const err = pm.response.json();",
+                  "pm.test('ErrorResponseDTO returned for missing developer', function () {",
+                  "    pm.expect(err.status).to.eql(404);",
+                  "    pm.expect(err.error).to.eql('Not Found');",
+                  "    pm.expect(err.message).to.include('Developer');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/developers/{{nonExistentId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "developers", "{{nonExistentId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Project API",
+      "description": "End-to-end tests for Project CRUD, PUT, PATCH, skill search, developer-project relationships, missing IDs, and conflict handling.",
+      "item": [
+        {
+          "name": "2.1 Create Project (Linked to Developer)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const suffix = Date.now().toString().slice(-7) + Math.floor(10 + Math.random() * 89);",
+                  "pm.environment.set('projectTitle', 'DevConnect Engine ' + suffix);",
+                  "pm.environment.set('projectDescription', 'Collaborative matchmaking service built with Spring Boot.');",
+                  "pm.environment.set('projectGithub', 'https://github.com/devconnect/engine-' + suffix);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const data = pm.response.json();",
+                  "const expectedOwnerId = Number(pm.environment.get('developerId'));",
+                  "pm.test('Response contains valid ProjectResponseDTO and owner association', function () {",
+                  "    pm.expect(data).to.be.an('object');",
+                  "    pm.expect(data.id).to.be.a('number');",
+                  "    pm.expect(data.projectTitle).to.eql(pm.environment.get('projectTitle'));",
+                  "    pm.expect(data.description).to.eql(pm.environment.get('projectDescription'));",
+                  "    pm.expect(data.githubUrl).to.eql(pm.environment.get('projectGithub'));",
+                  "    pm.expect(data.techStack).to.be.an('array');",
+                  "    ['Java', 'Spring Boot', 'PostgreSQL'].forEach(s => pm.expect(data.techStack).to.include(s));",
+                  "    pm.expect(data.ownerId).to.eql(expectedOwnerId);",
+                  "    pm.expect(data.owner).to.be.an('object');",
+                  "    pm.expect(data.owner.id).to.eql(expectedOwnerId);",
+                  "    pm.expect(data.owner.name).to.eql(pm.environment.get('developerName'));",
+                  "    pm.expect(data.createdAt).to.be.a('string');",
+                  "    pm.expect(data).to.not.have.property('projectId');",
+                  "});",
+                  "",
+                  "pm.environment.set('projectId', String(data.id));",
+                  "pm.environment.set('projectCreatedAt', data.createdAt);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"projectTitle\": \"{{projectTitle}}\",\n  \"description\": \"{{projectDescription}}\",\n  \"ownerId\": {{developerId}},\n  \"githubUrl\": \"{{projectGithub}}\",\n  \"techStack\": [\"Java\", \"Spring Boot\", \"PostgreSQL\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects"]
+            }
+          }
+        },
+        {
+          "name": "2.2 Create Duplicate Project (409 Conflict)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Duplicate project title for same owner returns 409 Conflict', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "const err = pm.response.json();",
+                  "pm.test('Conflict response follows ErrorResponseDTO schema', function () {",
+                  "    pm.expect(err.status).to.eql(409);",
+                  "    pm.expect(err.error).to.eql('Conflict');",
+                  "    pm.expect(err.message).to.be.a('string').and.not.be.empty;",
+                  "    pm.expect(err.path).to.eql('/api/v1/projects');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"projectTitle\": \"{{projectTitle}}\",\n  \"description\": \"Duplicate project test\",\n  \"ownerId\": {{developerId}},\n  \"techStack\": [\"Java\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects"]
+            }
+          }
+        },
+        {
+          "name": "2.3 Get Project by Saved ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const data = pm.response.json();",
+                  "pm.test('Retrieved project matches persisted record', function () {",
+                  "    pm.expect(data.id).to.eql(Number(pm.environment.get('projectId')));",
+                  "    pm.expect(data.projectTitle).to.eql(pm.environment.get('projectTitle'));",
+                  "    pm.expect(data.ownerId).to.eql(Number(pm.environment.get('developerId')));",
+                  "    pm.expect(data.techStack).to.include('Spring Boot');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects/{{projectId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects", "{{projectId}}"]
+            }
+          }
+        },
+        {
+          "name": "2.4 Get All Projects",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const list = pm.response.json();",
+                  "pm.test('Response is a non-empty array containing created project', function () {",
+                  "    pm.expect(list).to.be.an('array').that.is.not.empty;",
+                  "    const projId = Number(pm.environment.get('projectId'));",
+                  "    const match = list.find(p => p.id === projId);",
+                  "    pm.expect(match).to.be.an('object');",
+                  "    pm.expect(match.projectTitle).to.eql(pm.environment.get('projectTitle'));",
+                  "    pm.expect(match.ownerId).to.eql(Number(pm.environment.get('developerId')));",
+                  "    pm.expect(match.ownerName).to.eql(pm.environment.get('developerName'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects"]
+            }
+          }
+        },
+        {
+          "name": "2.5 PUT Project (Full Update)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const suffix = Date.now().toString().slice(-7) + Math.floor(10 + Math.random() * 89);",
+                  "pm.environment.set('projectTitle', 'DevConnect Engine PUT ' + suffix);",
+                  "pm.environment.set('projectDescription', 'Full replacement project architecture (PUT).');",
+                  "pm.environment.set('projectGithub', 'https://github.com/devconnect/engine-put-' + suffix);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const data = pm.response.json();",
+                  "pm.test('PUT replaces all permitted project fields and preserves ID and createdAt', function () {",
+                  "    pm.expect(data.id).to.eql(Number(pm.environment.get('projectId')));",
+                  "    pm.expect(data.createdAt).to.eql(pm.environment.get('projectCreatedAt'));",
+                  "    pm.expect(data.projectTitle).to.eql(pm.environment.get('projectTitle'));",
+                  "    pm.expect(data.description).to.eql(pm.environment.get('projectDescription'));",
+                  "    pm.expect(data.githubUrl).to.eql(pm.environment.get('projectGithub'));",
+                  "    pm.expect(data.ownerId).to.eql(Number(pm.environment.get('developerId')));",
+                  "    ['Java', 'Docker', 'Redis'].forEach(s => pm.expect(data.techStack).to.include(s));",
+                  "    pm.expect(data.techStack).to.not.include('PostgreSQL');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"projectTitle\": \"{{projectTitle}}\",\n  \"description\": \"{{projectDescription}}\",\n  \"ownerId\": {{developerId}},\n  \"githubUrl\": \"{{projectGithub}}\",\n  \"techStack\": [\"Java\", \"Docker\", \"Redis\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects/{{projectId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects", "{{projectId}}"]
+            }
+          }
+        },
+        {
+          "name": "2.6 Verify Project PUT Persisted",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "pm.test('PUT updates persisted in database', function () {",
+                  "    pm.expect(data.projectTitle).to.eql(pm.environment.get('projectTitle'));",
+                  "    ['Docker', 'Redis'].forEach(s => pm.expect(data.techStack).to.include(s));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects/{{projectId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects", "{{projectId}}"]
+            }
+          }
+        },
+        {
+          "name": "2.7 PATCH Project (Partial Update)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('projectDescription', 'Patched project description only - untouched fields preserved.');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const data = pm.response.json();",
+                  "pm.test('PATCH modifies supplied fields and keeps omitted fields unchanged', function () {",
+                  "    pm.expect(data.id).to.eql(Number(pm.environment.get('projectId')));",
+                  "    pm.expect(data.createdAt).to.eql(pm.environment.get('projectCreatedAt'));",
+                  "    pm.expect(data.description).to.eql(pm.environment.get('projectDescription'));",
+                  "    pm.expect(data.projectTitle).to.eql(pm.environment.get('projectTitle'));",
+                  "    pm.expect(data.githubUrl).to.eql(pm.environment.get('projectGithub'));",
+                  "    pm.expect(data.ownerId).to.eql(Number(pm.environment.get('developerId')));",
+                  "    ['Java', 'Docker', 'Redis'].forEach(s => pm.expect(data.techStack).to.include(s));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"{{projectDescription}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects/{{projectId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects", "{{projectId}}"]
+            }
+          }
+        },
+        {
+          "name": "2.8 Search Projects by Matching Skill",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const list = pm.response.json();",
+                  "pm.test('Matching skill search returns updated project', function () {",
+                  "    pm.expect(list).to.be.an('array').that.is.not.empty;",
+                  "    const projId = Number(pm.environment.get('projectId'));",
+                  "    const match = list.find(p => p.id === projId);",
+                  "    pm.expect(match).to.be.an('object');",
+                  "    pm.expect(match.techStack).to.include('Redis');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects/search?skill=redis",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects", "search"],
+              "query": [
+                {
+                  "key": "skill",
+                  "value": "redis"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.9 Search Projects by Non-Matching Skill (404 Not Found)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Non-matching skill search returns 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects/search?skill={{nonMatchingSkill}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects", "search"],
+              "query": [
+                {
+                  "key": "skill",
+                  "value": "{{nonMatchingSkill}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.10 Get Projects by Developer ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const list = pm.response.json();",
+                  "pm.test('Returns projects belonging to the saved developer', function () {",
+                  "    pm.expect(list).to.be.an('array').that.is.not.empty;",
+                  "    const devId = Number(pm.environment.get('developerId'));",
+                  "    const projId = Number(pm.environment.get('projectId'));",
+                  "    const match = list.find(p => p.id === projId);",
+                  "    pm.expect(match).to.be.an('object');",
+                  "    pm.expect(match.ownerId).to.eql(devId);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects/developers/{{developerId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects", "developers", "{{developerId}}"]
+            }
+          }
+        },
+        {
+          "name": "2.11 Get Projects by Unknown Developer ID (404 Not Found)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unknown developer ID returns 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "const err = pm.response.json();",
+                  "pm.test('ErrorResponseDTO returned for unknown developer', function () {",
+                  "    pm.expect(err.status).to.eql(404);",
+                  "    pm.expect(err.error).to.eql('Not Found');",
+                  "    pm.expect(err.message).to.include('Developer');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects/developers/{{nonExistentId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects", "developers", "{{nonExistentId}}"]
+            }
+          }
+        },
+        {
+          "name": "2.12 Get Nonexistent Project ID (404 Not Found)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Nonexistent project ID returns 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "const err = pm.response.json();",
+                  "pm.test('ErrorResponseDTO returned for missing project', function () {",
+                  "    pm.expect(err.status).to.eql(404);",
+                  "    pm.expect(err.error).to.eql('Not Found');",
+                  "    pm.expect(err.message).to.include('Project');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/projects/{{nonExistentId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "projects", "{{nonExistentId}}"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
+

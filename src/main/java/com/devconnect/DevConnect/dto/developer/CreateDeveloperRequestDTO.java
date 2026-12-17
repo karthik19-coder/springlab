@@ -1,19 +1,26 @@
 package com.devconnect.DevConnect.dto.developer;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
 import org.hibernate.validator.constraints.URL;
 
+import java.util.List;
+
+@Schema(description = "Request payload for creating a new developer profile")
 public class CreateDeveloperRequestDTO {
 
+    @Schema(description = "Full name of the developer", example = "Aarav Sharma")
     @NotBlank(message = "Name is required and must not be blank")
     @Size(min = 2, max = 100, message = "Name must be between 2 and 100 characters")
     private String name;
 
+    @Schema(description = "Unique email address of the developer", example = "aarav.sharma@devconnect.io")
     @NotBlank(message = "Email is required and must not be blank")
     @Email(message = "Email must be a valid email address.")
     @Size(max = 255, message = "Email must not exceed 255 characters")
     private String email;
 
+    @Schema(description = "Unique phone number in E.164 international format", example = "+919876543210")
     @NotBlank(message = "Phone is required and must not be blank")
     @Size(min = 8, max = 16, message = "Phone number must be between 8 and 16 length")
     @Pattern(
@@ -22,23 +29,29 @@ public class CreateDeveloperRequestDTO {
     )
     private String phoneNumber;
 
+    @Schema(description = "Short biography describing the developer's background", example = "Backend engineer specializing in Java, Spring Boot, and distributed systems.")
     @NotBlank(message = "Bio is required and must not be empty")
     @Size(max = 2000, message = "Bio must not exceed 2000 characters")
     private String bio;
 
+    @Schema(description = "Optional GitHub profile URL", example = "https://github.com/aaravsharma")
     @URL(message = "Please enter a valid URL")
     private String githubUrl;
 
+    @Schema(description = "Optional LinkedIn profile URL", example = "https://linkedin.com/in/aaravsharma")
     @URL(message = "Please enter a valid URL")
     private String linkedInUrl;
 
+    @Schema(description = "Total years of software engineering experience", example = "4.5")
     @NotNull(message = "Years of experience is required")
     @Min(value = 0, message = "Years of experience cannot be negative")
     @Max(value = 60, message = "Years of experience cannot exceed 60")
     private Double yearsOfExperience;
 
-    public CreateDeveloperRequestDTO() {}
+    @Schema(description = "Optional list of technical skill names", example = "[\"Java\", \"Spring Boot\", \"PostgreSQL\"]")
+    private List<String> skills;
 
+    public CreateDeveloperRequestDTO() {}
 
     public String getName() {
         return name;
@@ -94,5 +107,13 @@ public class CreateDeveloperRequestDTO {
 
     public void setYearsOfExperience(Double yearsOfExperience) {
         this.yearsOfExperience = yearsOfExperience;
+    }
+
+    public List<String> getSkills() {
+        return skills;
+    }
+
+    public void setSkills(List<String> skills) {
+        this.skills = skills;
     }
 }

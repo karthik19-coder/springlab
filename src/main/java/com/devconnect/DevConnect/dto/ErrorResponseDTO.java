@@ -1,11 +1,13 @@
 package com.devconnect.DevConnect.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDateTime;
 import java.util.Map;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
+@Schema(description = "Standard error payload returned when an API request fails")
 public class ErrorResponseDTO {
 
     /**
@@ -13,11 +15,13 @@ public class ErrorResponseDTO {
      * Duplicated here so the client can read the status from the body
      * without inspecting the HTTP header.
      */
+    @Schema(description = "HTTP status code", example = "404")
     private int status;
 
     /**
      * The standard HTTP status reason phrase (e.g., "Not Found", "Bad Request").
      */
+    @Schema(description = "HTTP status reason phrase", example = "Not Found")
     private String error;
 
     /**
@@ -25,18 +29,20 @@ public class ErrorResponseDTO {
      * Safe to display to end users for 4xx errors.
      * For 5xx errors, a generic message is used — never the raw exception message.
      */
+    @Schema(description = "Human-readable error message", example = "Developer not found with id : 999")
     private String message;
 
-
     /**
-     * The request path that triggered the error (e.g., "/api/developers/42").
+     * The request path that triggered the error (e.g., "/api/v1/developers/999").
      * Helps the frontend engineer correlate an error response with a specific API call.
      */
+    @Schema(description = "Request path that caused the error", example = "/api/v1/developers/999")
     private String path;
 
     /**
-     * The UTC timestamp when the error occurred.
+     * The timestamp when the error occurred.
      */
+    @Schema(description = "Timestamp when the error occurred", example = "2026-12-17T22:00:00")
     private LocalDateTime timestamp;
 
     /**
@@ -46,8 +52,8 @@ public class ErrorResponseDTO {
      *
      * Example: { "name": "Name is required", "email": "Must be a valid email" }
      */
+    @Schema(description = "Field-level validation errors when applicable")
     private Map<String, String> errors;
-
 
     /**
      * Constructor for most error types (no field-level errors).
@@ -73,4 +79,27 @@ public class ErrorResponseDTO {
         this.errors = errors;
     }
 
+    public int getStatus() {
+        return status;
+    }
+
+    public String getError() {
+        return error;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public String getPath() {
+        return path;
+    }
+
+    public LocalDateTime getTimestamp() {
+        return timestamp;
+    }
+
+    public Map<String, String> getErrors() {
+        return errors;
+    }
 }
